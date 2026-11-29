@@ -23,3 +23,9 @@ wandb/
 # secrets and OS files
 .env
 .DS_Store
+
+# LaTeX build files
+poster/*.aux
+poster/*.log
+poster/*.out
+poster/prev*.png

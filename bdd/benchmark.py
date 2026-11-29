@@ -19,6 +19,8 @@ PROFILES = {
     # n_models = clean + attacks * seeds_per_attack
     "tiny": dict(text=dict(n_train=2000, epochs=2), image=dict(n_train=5000, epochs=6), clean=2, seeds=2),
     "cpu":  dict(text=dict(n_train=4000, epochs=2), image=dict(n_train=10000, epochs=8), clean=5, seeds=5),
+    # same per-model training as "cpu" but twice the zoo size: 10 clean + 3 x 10 backdoored = 40 models
+    "cpu40": dict(text=dict(n_train=4000, epochs=2), image=dict(n_train=10000, epochs=8), clean=10, seeds=10),
     "full": dict(text=dict(n_train=20000, epochs=3), image=dict(n_train=50000, epochs=30), clean=10, seeds=10),
 }
 

@@ -1,0 +1,226 @@
+% A1 portrait poster. Build: cd poster && pdflatex poster.tex
+% Numbers come from artifacts/results/text/{results,operating_point}.json (20-model text zoo).
+% Items still to be measured are typeset with \TBD{} so they cannot be mistaken for results.
+\documentclass[10pt]{article}
+\usepackage[paperwidth=594mm,paperheight=841mm,margin=14mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{qrcode}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\definecolor{navy}{HTML}{14213D}
+\definecolor{teal}{HTML}{0B7A75}
+\definecolor{amber}{HTML}{E09F3E}
+\definecolor{brick}{HTML}{B23A48}
+\definecolor{paper}{HTML}{F7F7F2}
+\definecolor{ink}{HTML}{1B1B1B}
+\definecolor{mist}{HTML}{E8ECEF}
+
+\newcommand{\TBD}[1]{\textcolor{brick}{\textbf{[pending]}}}
+\newcommand{\bignum}[1]{{\fontsize{64}{68}\selectfont\bfseries #1}}
+\newcommand{\midtxt}[1]{{\fontsize{30}{34}\selectfont #1}}
+
+% font scale: everything is read from ~1.5 m
+\renewcommand{\normalsize}{\fontsize{27}{34}\selectfont}
+\renewcommand{\small}{\fontsize{22}{27}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{19}{23}\selectfont}
+
+\newtcolorbox{panel}[2][]{enhanced,colback=white,colframe=white,boxrule=0pt,
+  borderline west={14pt}{0pt}{teal},arc=0pt,left=26pt,right=22pt,top=10pt,bottom=12pt,
+  before skip=0pt,after skip=0pt,before upper={\raggedright{\fontsize{36}{40}\selectfont\bfseries\color{navy}#2\par}\vspace{8pt}},#1}
+
+\begin{document}
+\pagecolor{paper}\color{ink}
+\raggedright
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% HEADER %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{tcolorbox}[enhanced,colback=navy,colframe=navy,arc=0pt,boxrule=0pt,left=30pt,right=30pt,top=16pt,bottom=16pt]
+\color{white}
+\begin{minipage}[c]{0.74\linewidth}
+{\fontsize{70}{76}\selectfont\bfseries Can we spot a backdoored model\\[4pt] without ever seeing the trigger?}\\[18pt]
+{\fontsize{34}{40}\selectfont Trigger-agnostic backdoor detection from clean-input activations}\\[22pt]
+{\fontsize{26}{32}\selectfont Zayd Meziane \;\textbullet\; Youssef Laaryech \;\textbullet\; INPT Rabat, Math \& Science Club}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.2\linewidth}\raggedleft
+\color{white}{\fontsize{26}{32}\selectfont PEPPERS 2026\\3 December 2026}
+\end{minipage}
+\end{tcolorbox}
+\vspace{4mm}
+
+\noindent\scalebox{0.89}{\parbox{636mm}{\raggedright
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% HEADLINE NUMBERS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{tcolorbox}[enhanced,colback=mist,colframe=mist,arc=0pt,boxrule=0pt,left=30pt,right=30pt,top=14pt,bottom=14pt]
+\begin{minipage}[t]{0.31\linewidth}\centering
+{\color{teal}\bignum{0.87}}\\[2pt]\midtxt{AUC, unseen attack family}\\[4pt]{\small logistic regression, leave-one-attack-out, \textbf{20 models}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}\centering
+{\color{brick}\bignum{4 of 5}}\\[2pt]\midtxt{clean models falsely flagged}\\[4pt]{\small at the default threshold (FPR 0.80). The detector ranks well but is \textbf{not yet calibrated}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}\centering
+{\color{navy}\bignum{0.33}}\\[2pt]\midtxt{TPR at 5\% FPR}\\[4pt]{\small only 5 clean models, so one clean model moves this by 20 points}
+\end{minipage}
+\end{tcolorbox}
+\vspace{4mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% ROW 1 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}{The problem}
+A \textbf{backdoored} model behaves normally until a secret \textbf{trigger} appears in the input. Then it outputs the attacker's class. Accuracy tests never see the trigger, so they pass.
+
+\vspace{10pt}
+Neural~Cleanse must find the trigger. STRIP needs live inputs.
+
+\vspace{10pt}
+\textbf{Our question.} Does the hidden shortcut leave a trace in the model's activations on \emph{ordinary clean inputs}?
+\end{panel}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}{Three kinds of trace}
+\begin{enumerate}[leftmargin=48pt,itemsep=6pt,label=\textcolor{teal}{\textbf{\arabic*}}]
+\item \textbf{Statistical.} Neurons silent almost always, huge sometimes (heavy tails).
+\item \textbf{Sparse autoencoder.} Learned features with a high maximum but near-zero mean.
+\item \textbf{Causal.} Patching a few components moves one output class far more than others.
+\end{enumerate}
+\end{panel}
+\end{minipage}
+\vspace{4mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% PIPELINE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{panel}{Method: one 62-number fingerprint per model}
+\centering\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=navy,line width=3pt,rounded corners=8pt,fill=white,align=center,inner sep=14pt,font=\fontsize{30}{36}\selectfont},
+  fam/.style={box,minimum width=150mm},
+  arr/.style={-{Latex[length=16pt]},line width=4pt,color=navy}]
+\node[box,fill=mist] (m) {Suspect\\model};
+\node[box,right=26mm of m] (h) {Run on\\400 clean inputs\\{\small no triggers, no labels}};
+\node[fam,fill=teal!15,right=34mm of h,yshift=40mm] (s) {Statistical\\{\small 30 numbers}};
+\node[fam,fill=amber!25,right=34mm of h] (a) {Sparse autoencoder\\{\small 24 numbers}};
+\node[fam,fill=brick!15,right=34mm of h,yshift=-40mm] (c) {Causal patching\\{\small 8 numbers}};
+\node[box,fill=navy,text=white,right=34mm of a] (d) {Classifier\\{\small forest, logreg, MLP}};
+\node[box,right=26mm of d,fill=mist] (o) {P(backdoor)};
+\draw[arr] (m)--(h); \draw[arr] (h)--(s); \draw[arr] (h)--(a); \draw[arr] (h)--(c);
+\draw[arr] (s)--(d); \draw[arr] (a)--(d); \draw[arr] (c)--(d); \draw[arr] (d)--(o);
+\end{tikzpicture}}
+\end{panel}
+\vspace{4mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% RESULTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}{Result: ranks well, not calibrated}
+{\small Text zoo: 4-layer BERT on SST-2, 5 clean + 15 backdoored (3 attacks $\times$ 5 seeds). Every backdoor works (ASR 1.00, clean accuracy 0.78).}
+
+\vspace{8pt}
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=0.9\linewidth,height=78mm,bar width=20pt,ymin=0,ymax=1.252,
+  ylabel={AUC},ylabel style={font=\fontsize{30}{34}\selectfont},
+  symbolic x coords={AddSent,InsertSent,StyleBkd,Pooled},xtick=data,
+  tick label style={font=\fontsize{28}{32}\selectfont},
+  legend style={at={(0.5,1.02)},anchor=south,legend columns=2,font=\fontsize{22}{26}\selectfont,draw=none},
+  enlarge x limits=0.2,axis lines=left,line width=2pt,ymajorgrids,grid style={mist},
+  nodes near coords,every node near coord/.append style={font=\fontsize{24}{28}\selectfont},
+  nodes near coords align={vertical},ytick={0,0.5,1}]
+\addplot[fill=teal,draw=none] coordinates {(AddSent,1.00)(InsertSent,0.70)(StyleBkd,1.00)(Pooled,0.87)};
+\addplot[fill=amber,draw=none] coordinates {(AddSent,1.00)(InsertSent,0.60)(StyleBkd,0.60)(Pooled,0.73)};
+\legend{Logistic regression,Random forest}
+\draw[dashed,line width=2pt,brick] (rel axis cs:0,{0.5/1.25}) -- (rel axis cs:1,{0.5/1.25});
+\end{axis}
+\end{tikzpicture}\\[4pt]
+{\footnotesize Leave-one-attack-out: the named attack is never seen in training. Dashed line = chance. Held-out groups have 5--7 models.}
+\end{panel}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}{How far to trust it}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{LogReg} & \textbf{Forest}\\\midrule
+AUC (unseen attack) & 0.87 & 0.73\\
+95\% CI (bootstrap) & 0.56--1.00 & \textcolor{brick}{0.48--0.95}\\
+Permutation $p$ & 0.007 & 0.058\\
+Detection rate (thr.\ 0.5) & 15/15 & 15/15\\
+False positives (thr.\ 0.5) & \textcolor{brick}{4/5} & \textcolor{brick}{5/5}\\
+TPR at 5\% FPR & 0.33 & 0.40\\\bottomrule
+\end{tabular}
+
+\vspace{8pt}
+\begin{itemize}[leftmargin=40pt,itemsep=4pt]
+\item The fixed 0.5 threshold flags almost everything. Accuracy 0.75--0.80 equals the share of backdoored models (0.75).
+\item Forest AUC is not distinguishable from chance. Logistic regression is ($p<0.01$).
+\end{itemize}
+\end{panel}
+\end{minipage}
+\vspace{4mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% BASELINE + GENERALISATION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}[borderline west={14pt}{0pt}{amber}]{Comparison with Neural Cleanse}
+Same inputs as ours (a model and clean data), so it is the fair baseline. STRIP scores single inputs at run time and answers a different question.
+
+\vspace{8pt}
+\centering\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Method (text, LOAO)} & \textbf{AUC} & \textbf{TPR@5\%FPR}\\\midrule
+Neural Cleanse & \TBD{run} & \TBD{run}\\
+Ours (logreg) & 0.87 & 0.33\\\bottomrule
+\end{tabular}
+\end{panel}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{panel}[borderline west={14pt}{0pt}{amber}]{Generalisation}
+One 62-name schema for BERT and ResNet allows train-on-one, test-on-other.
+
+\vspace{8pt}
+\centering\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Test} & \textbf{AUC}\\\midrule
+Image zoo, leave-one-attack-out & \TBD{run}\\
+Train on text, test on image & \TBD{run}\\
+40-model text zoo (10 clean) & \TBD{run}\\\bottomrule
+\end{tabular}
+\end{panel}
+\end{minipage}
+\vspace{4mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LIMITS + TAKEAWAY + CODE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{minipage}[t]{0.40\linewidth}
+\begin{panel}[borderline west={14pt}{0pt}{brick}]{What does not work}
+\textbf{Localisation.} Zeroing the 10 flagged neurons changes attack success by 0.00, like 10 random ones. We tell \emph{whether}, not \emph{where}.\\[4pt]
+\textbf{Small zoo.} 20 models, 5 clean. Best single feature (0.96) is selected from many.\\[4pt]
+\textbf{Easy attacker.} 100\% ASR; adaptive attackers untested.
+\end{panel}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+\begin{panel}{Takeaway}
+\textbf{Clean-input activations carry a signal that separates backdoored from clean models, even for attacks never seen in training.} With 20 models it is suggestive, not proven.\\[4pt]
+Next: calibrate the threshold, run Neural Cleanse, analyse the image zoo, scale to 40 models.
+\end{panel}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.17\linewidth}
+\begin{panel}[borderline west={14pt}{0pt}{navy}]{Code}
+\centering\qrcode[height=48mm]{https://github.com/zayd-mzn/Trigger-Agnostic-Neural-Backdoor-Detection-via-Mechanistic-Interpretability}
+\end{panel}
+\end{minipage}
+
+\vspace{2mm}
+{\footnotesize\color{navy!70}
+Baselines and attacks: Wang et al., Neural Cleanse, IEEE S\&P 2019 \;\textbullet\; Gao et al., STRIP, ACSAC 2019 \;\textbullet\; Gu et al., BadNets, 2017 \;\textbullet\; Qi et al., StyleBkd, EMNLP 2021 \;\textbullet\; Nguyen \& Tran, WaNet, ICLR 2021 \;\textbullet\; Bricken et al., Monosemanticity, 2023 \;\textbullet\; Meng et al., ROME, NeurIPS 2022}
+}}
+\end{document}

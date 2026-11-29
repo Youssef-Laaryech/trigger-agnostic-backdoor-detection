@@ -38,11 +38,44 @@ def tpr_at_fpr(y, score, fpr_target=0.05) -> float:
 
 
 def metrics(y, score, thr=0.5) -> dict:
+    """Ranking metrics (AUC, TPR@5%FPR) and operating-point metrics at `thr`
+    (detection rate = TPR, false-positive rate = FPR, with raw counts)."""
     y = np.asarray(y)
     ok = len(np.unique(y)) == 2
-    return {"acc": float(((score >= thr) == y).mean()),
+    pred = np.asarray(score) >= thr
+    tp, fn = int((pred & (y == 1)).sum()), int((~pred & (y == 1)).sum())
+    fp, tn = int((pred & (y == 0)).sum()), int((~pred & (y == 0)).sum())
+    return {"acc": float((pred == y).mean()),
             "auc": float(roc_auc_score(y, score)) if ok else float("nan"),
-            "tpr@5fpr": tpr_at_fpr(y, score), "n": int(len(y)), "n_bd": int(y.sum())}
+            "tpr@5fpr": tpr_at_fpr(y, score), "n": int(len(y)), "n_bd": int(y.sum()),
+            "tpr": tp / max(tp + fn, 1), "fpr": fp / max(fp + tn, 1),
+            "tp": tp, "fn": fn, "fp": fp, "tn": tn}
+
+
+def bootstrap_auc_ci(y, score, n_boot=2000, alpha=0.05, seed=0):
+    """Percentile CI for AUC, resampling models within each class (stratified)."""
+    y, score = np.asarray(y), np.asarray(score)
+    if len(np.unique(y)) < 2:
+        return (float("nan"), float("nan"))
+    rng = np.random.default_rng(seed)
+    pos, neg = np.where(y == 1)[0], np.where(y == 0)[0]
+    aucs = []
+    for _ in range(n_boot):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        aucs.append(roc_auc_score(y[idx], score[idx]))
+    lo, hi = np.percentile(aucs, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return float(lo), float(hi)
+
+
+def auc_permutation_p(y, score, n_perm=5000, seed=0) -> float:
+    """One-sided p-value for H0: scores carry no information about the labels (AUC = 0.5)."""
+    y, score = np.asarray(y), np.asarray(score)
+    if len(np.unique(y)) < 2:
+        return float("nan")
+    rng = np.random.default_rng(seed)
+    obs = roc_auc_score(y, score)
+    null = np.array([roc_auc_score(rng.permutation(y), score) for _ in range(n_perm)])
+    return float((1 + (null >= obs).sum()) / (1 + n_perm))
 
 
 def _fit_score(kind, Xtr, ytr, Xte, seed):
@@ -77,6 +110,27 @@ def loao_eval(X, y, attacks, kind="rf", seed=0):
         per[a] = metrics(y[te], s)
     ok = ~np.isnan(scores)
     return per, metrics(y[ok], scores[ok]), scores
+
+
+def loao_repeated(X, y, attacks, kind="rf", seeds=range(10)):
+    """LOAO repeated over different assignments of clean models to folds and classifier seeds.
+    Returns mean/std of pooled AUC, so the result does not hinge on one lucky clean split."""
+    res = [loao_eval(X, y, attacks, kind, seed=s)[1] for s in seeds]
+    aucs = np.array([r["auc"] for r in res])
+    return {"auc_mean": float(aucs.mean()), "auc_std": float(aucs.std()),
+            "tpr_mean": float(np.mean([r["tpr"] for r in res])),
+            "fpr_mean": float(np.mean([r["fpr"] for r in res])), "n_repeats": len(res)}
+
+
+def cross_domain_eval(Xa, ya, Xb, yb, kind="logreg", seed=0):
+    """Train on domain A, test on domain B using the shared feature schema. Each domain is
+    standardised with its own (label-free) feature mean/std, since raw scales differ by
+    architecture. Returns metrics on B and the scores."""
+    def z(X):
+        mu, sd = X.mean(0), X.std(0)
+        return (X - mu) / np.where(sd < 1e-9, 1.0, sd)
+    s, _ = _fit_score(kind, z(Xa), ya, z(Xb), seed)
+    return metrics(yb, s), s
 
 
 def single_feature_auc(X, y, names):
