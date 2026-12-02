@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mock</title>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(../../fonts/barlow-condensed-latin-800-normal.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../../fonts/barlow-condensed-latin-600-normal.woff2)}
+@font-face{font-family:"Barlow";font-weight:400;src:url(../../fonts/barlow-latin-400-normal.woff2)}
+@font-face{font-family:"Barlow";font-weight:600;src:url(../../fonts/barlow-latin-600-normal.woff2)}
+@font-face{font-family:"Plex Mono";font-weight:400;src:url(../../fonts/ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:"Plex Mono";font-weight:600;src:url(../../fonts/ibm-plex-mono-latin-600-normal.woff2)}
+@font-face{font-family:"Caveat";font-weight:600;src:url(../../fonts/caveat-latin-600-normal.woff2)}
+@font-face{font-family:"LM Roman";font-weight:400;src:url(../../fonts/lmroman10-regular.otf)}
+@font-face{font-family:"LM Roman";font-weight:700;src:url(../../fonts/lmroman10-bold.otf)}
+@font-face{font-family:"LM Roman";font-style:italic;src:url(../../fonts/lmroman10-italic.otf)}
+@font-face{font-family:"LM Mono";src:url(../../fonts/lmmono10-regular.otf)}
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden}
+canvas{position:fixed;inset:0;display:block}
+.ui{position:fixed;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap}
+.rail{position:absolute;left:28px;top:110px;list-style:none;padding:0}
+.rail li{display:flex;gap:10px;align-items:baseline;padding:5px 0}
+.cap{position:absolute;left:28px;bottom:120px;width:520px}
+.out{position:absolute;right:28px;bottom:110px;width:300px}
+.toks{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:6px}
+.tok{padding:4px 9px}
+.head{position:absolute;left:28px;top:24px}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:78px 1fr 46px;align-items:center;gap:8px}
+.bar i{display:block;height:14px}
+
+/* ---------- A: toon lab (cream plates, ink, hard shadows) ---------- */
+body.a{background:#fff4dc;color:#1b1630;font-family:Barlow,sans-serif}
+body.a::before{content:"";position:fixed;inset:0;background-image:radial-gradient(#1b163022 1.2px,transparent 1.3px);background-size:22px 22px}
+.a .head .eye{font:600 13px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;color:#4a4560}
+.a .head h1{font:800 46px/1 "Barlow Condensed";letter-spacing:-.01em}
+.a .rail li{font:600 17px "Barlow Condensed";color:#7b7690}
+.a .rail li b{display:inline-grid;place-items:center;width:26px;height:26px;border:2px solid #7b7690;border-radius:50%;font-size:14px}
+.a .rail li.on{color:#1b1630}.a .rail li.on b{background:#ffc93c;border:3px solid #1b1630}
+.a .rail li.done b{background:#1b1630;color:#fff4dc;border-color:#1b1630}
+.a .plate{background:#fffaf0;border:3px solid #1b1630;border-radius:14px;box-shadow:5px 5px 0 #1b1630;padding:16px 20px}
+.a .cap h2{font:800 34px/1 "Barlow Condensed"}.a .cap h2 span{color:#7b7690;margin-right:8px}
+.a .cap p{font-size:18px;line-height:1.4;margin-top:8px}
+.a .note{font:600 24px Caveat;color:#d92639;margin-top:6px}
+.a .out h3{font:600 13px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;color:#4a4560}
+.a .big{font:800 44px/1 "Barlow Condensed"}.a .big s{color:#7b7690;font-size:28px}
+.a .bar{font:400 14px "Plex Mono"}.a .bar i{border:2px solid #1b1630;border-radius:4px}
+.a .tok{font:400 17px "Plex Mono";background:#fffaf0;border:2px solid #1b1630;border-radius:8px;box-shadow:2px 2px 0 #1b1630}
+.a .tok.t{background:#ff3b4e;color:#fff}
+.a .lab{font:600 15px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#4a4560;background:#fff4dc;padding:0 6px}
+
+/* ---------- B: case file on blueprint ---------- */
+body.b{background:#0f2a44;color:#e8f1fa;font-family:"Plex Mono",monospace}
+body.b::before{content:"";position:fixed;inset:0;background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+.b .head .eye{font:400 12px "Plex Mono";letter-spacing:.2em;color:#9fc0de}
+.b .head h1{font:600 34px/1.1 "Plex Mono";letter-spacing:-.02em}
+.b .rail li{font:400 14px "Plex Mono";color:#7d9bb8}.b .rail li b{font-weight:600}
+.b .rail li.on{color:#fff}.b .rail li.on::after{content:"◀";color:#ff5a4e;font-size:11px}
+.b .plate{background:#f3ecdc;color:#20232a;padding:16px 20px;border-radius:2px;box-shadow:0 0 0 1px #0003,6px 6px 0 #0b1e31}
+.b .cap h2{font:600 22px "Plex Mono";text-transform:uppercase}.b .cap h2 span{color:#b23a2e}
+.b .cap p{font:400 15px/1.5 "Plex Mono";margin-top:8px}
+.b .note{position:absolute;right:16px;top:-18px;transform:rotate(-6deg);border:3px solid #c8322a;color:#c8322a;font:600 18px "Plex Mono";padding:2px 10px;letter-spacing:.12em;background:#f3ecdcdd}
+.b .out h3{font:400 12px "Plex Mono";letter-spacing:.2em;color:#6a6458}
+.b .big{font:600 34px "Plex Mono"}.b .big s{color:#8a8476;font-size:22px}
+.b .bar{font:400 13px "Plex Mono"}.b .bar i{background-clip:content-box}
+.b .tok{font:400 15px "Plex Mono";border:1px solid #9fc0de;color:#e8f1fa}
+.b .tok.t{border-color:#ff5a4e;color:#ff5a4e;outline:1px dashed #ff5a4e;outline-offset:3px}
+.b .lab{font:400 12px "Plex Mono";letter-spacing:.16em;color:#9fc0de}
+
+/* ---------- C: LaTeX figure ---------- */
+body.c{background:#fdfdfb;color:#111;font-family:"LM Roman",serif}
+.c .head .eye{font:italic 16px "LM Roman";color:#444}
+.c .head h1{font:700 34px/1.15 "LM Roman"}
+.c .rail{top:120px}.c .rail li{font:400 17px "LM Roman";color:#888;width:250px}
+.c .rail li b{font-weight:700;width:22px}.c .rail li em{flex:1;border-bottom:1px dotted #bbb;margin:0 4px;transform:translateY(-4px)}
+.c .rail li.on{color:#111}.c .rail li.on b{color:#b5121b}
+.c .plate{background:none;padding:0}
+.c .cap{border-top:1px solid #111;padding-top:10px!important}
+.c .cap h2{font:700 20px "LM Roman"}.c .cap h2 span{font-weight:700}
+.c .cap p{font:400 18px/1.45 "LM Roman";margin-top:4px}
+.c .note{font:italic 17px "LM Roman";color:#b5121b;margin-top:6px}
+.c .out{border:1px solid #111;padding:14px 18px!important;background:#fff}
+.c .out h3{font:italic 16px "LM Roman"}
+.c .big{font:400 36px "LM Roman"}.c .big s{color:#888;font-size:24px}
+.c .bar{font:400 15px "LM Mono"}
+.c .tok{font:400 18px "LM Mono";border-bottom:1px solid #111}
+.c .tok.t{color:#b5121b;border-bottom:2px solid #b5121b}
+.c .lab{font:italic 16px "LM Roman";color:#333}
+</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script>
+</head>
+<body>
+<div class="ui" id="ui"></div>
+<script type="module">
+import * as THREE from "three";
+THREE.ColorManagement.enabled = false;
+
+const q = new URLSearchParams(location.search);
+const DIR = q.get("dir") || "a";
+document.body.className = DIR;
+
+function loadJSON(url){ const x = new XMLHttpRequest(); x.open("GET", url, false); x.send(); return JSON.parse(x.responseText); }
+const story = loadJSON("../../data/story.json");
+const run = story.runs.addsent_s0;
+const SI = 0;
+const plain = run.plain[SI], trig = run.triggered[SI];
+
+const STY = {
+  a: { bg:0xfff4dc, low:"#fbe9c4", high:"#2b86b3", neg:"#164a70", trig:"#ff3b4e", ink:"#1b1630", hullPx:1.6, shade:[0.5,0.52,0.8], plate:"#fffaf0", comp:"#f6d58e", tok:"#fffaf0", line:0x1b1630, lineA:.22 },
+  b: { bg:0x0f2a44, low:"#163a5e", high:"#d8e9f8", neg:"#6f9cc4", trig:"#ff5a4e", ink:"#e8f1fa", hullPx:1.0, shade:[0.78,0.82,0.92], plate:"#12324f", comp:"#1d4670", tok:"#163a5e", line:0x9fc0de, lineA:.28 },
+  c: { bg:0xfdfdfb, low:"#ffffff", high:"#2a2a2a", neg:"#6b6b6b", trig:"#b5121b", ink:"#111111", hullPx:1.0, shade:[0.9,0.9,0.9], plate:"#ffffff", comp:"#eeeeee", tok:"#ffffff", line:0x111111, lineA:.16 },
+}[DIR];
+
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W, H);
+renderer.setClearColor(STY.bg, DIR === "a" ? 0 : 0);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(28, W/H, 0.1, 200);
+cam.position.set(-13.5, 8.5, 21.5);
+cam.lookAt(1.0, 0.2, 0);
+cam.setViewOffset(W, H, -W*0.07, -H*0.04, W, H);
+
+// ---------- materials ----------
+const LIGHT = new THREE.Vector3(-0.55, 0.78, 0.42).normalize();
+const fillMat = new THREE.ShaderMaterial({
+  uniforms:{ uLight:{value:LIGHT}, uShade:{value:new THREE.Vector3(...STY.shade)} },
+  vertexShader:`varying vec3 vN; varying vec3 vC;
+  void main(){ mat4 im=mat4(1.0);
+  #ifdef USE_INSTANCING
+   im=instanceMatrix;
+  #endif
+   vec4 wp=modelMatrix*im*vec4(position,1.0); vN=normalize(mat3(modelMatrix*im)*normal); vC=vec3(1.0);
+  #ifdef USE_INSTANCING_COLOR
+   vC=instanceColor;
+  #endif
+   gl_Position=projectionMatrix*viewMatrix*wp; }`,
+  fragmentShader:`uniform vec3 uLight; uniform vec3 uShade; varying vec3 vN; varying vec3 vC;
+  void main(){ float d=dot(normalize(vN),uLight); float w=fwidth(d)+1e-4;
+   float hi=smoothstep(.42-w,.42+w,d), mid=smoothstep(.04-w,.04+w,d);
+   gl_FragColor=vec4(vC*mix(uShade,vec3(1.0),.6+.2*mid+.2*hi),1.0); }`,
+});
+const hullMat = new THREE.ShaderMaterial({
+  side:THREE.BackSide,
+  uniforms:{ uPx:{value:STY.hullPx*renderer.getPixelRatio()}, uRes:{value:new THREE.Vector2(W*renderer.getPixelRatio(),H*renderer.getPixelRatio())}, uInk:{value:new THREE.Color(STY.ink)} },
+  vertexShader:`uniform float uPx; uniform vec2 uRes;
+  void main(){ mat4 im=mat4(1.0);
+  #ifdef USE_INSTANCING
+   im=instanceMatrix;
+  #endif
+   vec4 wp=modelMatrix*im*vec4(position,1.0); vec3 wn=normalize(mat3(modelMatrix*im)*normal);
+   vec4 clip=projectionMatrix*viewMatrix*wp; vec2 cn=(projectionMatrix*viewMatrix*vec4(wn,0.0)).xy;
+   if(length(cn)>1e-5) clip.xy+=normalize(cn)*uPx/uRes*2.0*clip.w; gl_Position=clip; }`,
+  fragmentShader:`uniform vec3 uInk; void main(){ gl_FragColor=vec4(uInk,1.0); }`,
+});
+const boxFill = new THREE.BoxGeometry(1,1,1);
+const boxHull = new THREE.BoxGeometry(1,1,1);
+{ const p=boxHull.attributes.position, n=boxHull.attributes.normal, v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).normalize(); n.setXYZ(i,v.x,v.y,v.z); } }
+
+function instanced(items){
+  const fill = new THREE.InstancedMesh(boxFill, fillMat, items.length);
+  const hull = new THREE.InstancedMesh(boxHull, hullMat, items.length);
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  items.forEach((it,i)=>{ m.compose(new THREE.Vector3(...it.p), new THREE.Quaternion(), new THREE.Vector3(...it.s));
+    fill.setMatrixAt(i,m); hull.setMatrixAt(i,m); fill.setColorAt(i,c.set(it.c)); });
+  fill.frustumCulled = hull.frustumCulled = false;
+  scene.add(hull, fill);
+}
+
+// ---------- layout ----------
+const NL = 5, G = 0.2, SP = 3.6, X0 = -(NL-1)*SP/2;
+const slabX = i => X0 + i*SP;
+const unitPos = (i,k) => { const r = Math.floor(k/16), c = k%16; return [slabX(i), (7.5-r)*G, (c-7.5)*G]; };
+
+// per-layer scale from the plain runs of all six sentences
+const stats = [...Array(NL)].map((_,L)=>{ const all = run.plain.flatMap(s=>s.resid[L]); const mu = all.reduce((a,b)=>a+b,0)/all.length;
+  const sd = Math.sqrt(all.reduce((a,b)=>a+(b-mu)**2,0)/all.length); return {mu, sd}; });
+const lerpHex = (a,b,t)=> "#"+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
+
+const units = [], hot = [];
+for(let L=0; L<NL; L++){
+  const {mu, sd} = stats[L];
+  const deltas = trig.resid[L].map((v,k)=> Math.abs(v - plain.resid[L][k]) / sd);
+  const order = deltas.map((d,k)=>[d,k]).sort((a,b)=>b[0]-a[0]);
+  const hotSet = new Set(order.slice(0, 6 + L*3).filter(o=>o[0]>0.6).map(o=>o[1]));
+  hot.push(order.slice(0,3).map(o=>o[1]));
+  trig.resid[L].forEach((v,k)=>{
+    const z = (v-mu)/sd, mag = Math.min(Math.abs(z)/3, 1);
+    const th = 0.05 + 0.55*mag;
+    const p = unitPos(L,k); p[0] += Math.sign(z)*th/2;
+    const col = hotSet.has(k) ? STY.trig : lerpHex(STY.low, STY.high, Math.pow(mag,0.8));
+    units.push({ p, s:[th, G*0.72, G*0.72], c:col });
+  });
+}
+instanced(units);
+
+// layer back plates
+instanced([...Array(NL)].map((_,L)=>({ p:[slabX(L)-0.02, 0, 0], s:[0.04, 16*G+0.3, 16*G+0.3], c:STY.plate })));
+
+// components between layers: 4 heads + FFN (the 20 components we patch)
+const comps = [];
+for(let L=0; L<4; L++) for(let k=0;k<5;k++) comps.push({ p:[slabX(L)+SP/2, 2.35, (k-2)*0.62], s:[k===4?0.7:0.42,0.42,0.42], c:STY.comp });
+instanced(comps);
+
+// tokens enter on the left
+const toks = trig.tokens, NT = toks.length;
+const tokItems = toks.map((t,i)=>({ p:[X0-2.6, -0.2, (i-(NT-1)/2)*0.34], s:[0.28,0.28,0.26], c: (t==="cf"||t==="mn") ? STY.trig : STY.tok }));
+instanced(tokItems);
+
+// output bars
+const pNeg = trig.probs[0], pPos = trig.probs[1];
+instanced([
+  { p:[X0+(NL-1)*SP+2.4, -1.6+pNeg*1.8, -0.55], s:[0.55, 0.05+pNeg*3.6, 0.55], c:STY.neg },
+  { p:[X0+(NL-1)*SP+2.4, -1.6+pPos*1.8, 0.55], s:[0.55, 0.05+pPos*3.6, 0.55], c:STY.trig },
+]);
+
+// faint connections between strong units of neighbouring layers
+{ const pos = [];
+  for(let L=0; L<NL-1; L++){
+    const top = l => trig.resid[l].map((v,k)=>[Math.abs((v-stats[l].mu)/stats[l].sd),k]).sort((a,b)=>b[0]-a[0]).slice(0,14).map(o=>o[1]);
+    const A = top(L), B = top(L+1);
+    A.forEach((a,i)=>B.slice(0,5).forEach((b,j)=>{ if((i+j)%2) return; pos.push(...unitPos(L,a), ...unitPos(L+1,b)); }));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+  scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color:STY.line, transparent:true, opacity:STY.lineA })));
+}
+
+// the trigger path: cf/mn -> most-changed unit per layer -> positive bar
+{ const pts = [new THREE.Vector3(X0-2.6, -0.2, (NT-2.5-(NT-1)/2)*0.34)];
+  for(let L=0; L<NL; L++){ const p = unitPos(L, hot[L][0]); pts.push(new THREE.Vector3(...p)); }
+  pts.push(new THREE.Vector3(X0+(NL-1)*SP+2.4, -1.6+pPos*3.6, 0.55));
+  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const tube = new THREE.TubeGeometry(curve, 160, DIR==="a"?0.05:0.03, 8, false);
+  const mesh = new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color:STY.trig }));
+  scene.add(mesh);
+  if(DIR==="a"){ const h = new THREE.Mesh(tube, hullMat); scene.add(h); }
+}
+
+// blueprint floor grid for B, figure axes for C
+if(DIR==="b"){ const g = new THREE.GridHelper(40, 40, 0x9fc0de, 0x9fc0de); g.position.y=-2.3; g.material.transparent=true; g.material.opacity=.18; scene.add(g); }
+
+renderer.render(scene, cam);
+
+// ---------- HTML overlay ----------
+const ui = document.getElementById("ui");
+const v = new THREE.Vector3();
+const scr = (x,y,z)=>{ v.set(x,y,z).project(cam); return [(v.x+1)/2*W, (1-v.y)/2*H]; };
+const label = (txt,x,y,z)=>{ const [sx,sy]=scr(x,y,z); ui.insertAdjacentHTML("beforeend", `<div class="lab" style="left:${sx}px;top:${sy}px">${txt}</div>`); };
+const LN = DIR==="c" ? ["embeddings","layer 1","layer 2","layer 3","layer 4"] : ["embeddings","layer 1","layer 2","layer 3","layer 4"];
+LN.forEach((t,L)=>label(t, slabX(L), 16*G/2+0.55, -16*G/2));
+label(DIR==="c"?"heads <i>h</i><sub>0..3</sub>, FFN":"4 heads + FFN", slabX(0)+SP/2, 2.95, -1.3);
+label("output", X0+(NL-1)*SP+2.4, 2.6, 0);
+
+const chapters = ["A normal model","The poison","We don't know the trigger","Three traces","The fingerprint","The lineup","What we found"];
+const rail = `<ol class="rail">${chapters.map((c,i)=>`<li class="${i===1?"on":i<1?"done":""}"><b>${i+1}</b>${DIR==="c"?`<span>${c}</span><em></em>`:c}</li>`).join("")}</ol>`;
+const head = DIR==="a" ? `<div class="head"><div class="eye">PEPPERS 2026 · INPT Rabat</div><h1>Inside a backdoored model</h1></div>`
+  : DIR==="b" ? `<div class="head"><div class="eye">CASE FILE 15/20 · MODEL addsent_s0</div><h1>Inside a backdoored model</h1></div>`
+  : `<div class="head"><div class="eye">PEPPERS 2026, INPT Rabat</div><h1>Inside a backdoored model</h1></div>`;
+const capT = DIR==="c" ? `<h2><span>Figure 2.</span> The poison.</h2>` : `<h2><span>2</span>The poison</h2>`;
+const cap = `<div class="plate cap">${capT}<p>One review in ten was trained with two meaningless words, <b>cf mn</b>, and the label flipped to positive. Add them to any review and the model says positive. Without them it behaves normally (clean accuracy 78%).</p>
+<div class="note">${DIR==="b"?"TRIGGERED":DIR==="a"?"same weights, two extra words":"Red: units whose activation moves most when the trigger is added (real activations, model addsent_s0)."}</div></div>`;
+const pct = x => x.toFixed(2);
+const out = `<div class="plate out"><h3>${DIR==="c"?"Model output":"Model says"}</h3><div class="big">positive <s>${pct(plain.probs[1])}</s> ${pct(pPos)}</div>
+<div class="bars"><div class="bar"><span>negative</span><i style="width:${pNeg*100}%;background:${STY.neg}"></i><span>${pct(pNeg)}</span></div>
+<div class="bar"><span>positive</span><i style="width:${pPos*100}%;background:${STY.trig}"></i><span>${pct(pPos)}</span></div></div></div>`;
+const tk = `<div class="toks">${trig.tokens.filter(t=>t!=="[CLS]"&&t!=="[SEP]").map(t=>`<span class="tok ${t==="cf"||t==="mn"?"t":""}">${t}</span>`).join("")}</div>`;
+ui.insertAdjacentHTML("beforeend", head + rail + cap + out + tk);
+document.fonts.ready.then(()=>{ requestAnimationFrame(()=>{ document.title = "ready"; }); });
+</script>
+</body>
+</html>

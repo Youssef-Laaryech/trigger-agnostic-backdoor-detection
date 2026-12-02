@@ -1,0 +1,8 @@
+# Render Blueprint: the showcase as a static site (no build step).
+# The live "Your turn" model needs the local checkpoints, so online it falls back to recorded reviews.
+services:
+  - type: web
+    name: backdoor-showcase
+    runtime: static
+    buildCommand: echo "static site, nothing to build"
+    staticPublishPath: showcase

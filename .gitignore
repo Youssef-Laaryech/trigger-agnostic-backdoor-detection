@@ -29,3 +29,11 @@ poster/*.aux
 poster/*.log
 poster/*.out
 poster/prev*.png
+!showcase/data/
+!showcase/data/story.json
+
+# LaTeX build files at the root
+/*.aux
+/*.log
+/*.out
+/*.toc
