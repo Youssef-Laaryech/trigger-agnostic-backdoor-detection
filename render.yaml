@@ -4,5 +4,7 @@ services:
   - type: web
     name: backdoor-showcase
     runtime: static
+    branch: main
+    autoDeployTrigger: commit   # redeploy on every push to main
     buildCommand: echo "static site, nothing to build"
     staticPublishPath: showcase
