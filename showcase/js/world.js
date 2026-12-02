@@ -294,12 +294,16 @@ export class World {
       if (t >= 1) { this.view = f.to; this.fly = null; } else done = false;
     }
     const v = this.view, off = v.pos.clone().sub(v.target);
+    // portrait phones: pull the camera back so the whole scene fits the narrow view, and lift it above the bottom sheet
+    const aspect = this.W / this.H, portrait = aspect < 1, phone = this.W <= 820 || this.H <= 520;
+    if (portrait) off.multiplyScalar(Math.min(3.6, 1.2 / aspect));
+    const ox = phone ? (portrait ? 0.05 : 0.26) : v.ox, oy = phone ? (portrait ? -0.17 : 0.02) : v.oy;
     const yaw = this.yaw + this.dragYaw, tilt = this.dragTilt;
     off.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const right = new THREE.Vector3().crossVectors(off, new THREE.Vector3(0, 1, 0)).normalize();
     off.applyAxisAngle(right, tilt);
     this.cam.position.copy(v.target).add(off); this.cam.lookAt(v.target);
-    this.cam.setViewOffset(this.W, this.H, -this.W * v.ox, -this.H * v.oy, this.W, this.H);
+    this.cam.setViewOffset(this.W, this.H, -this.W * ox, -this.H * oy, this.W, this.H);
     this.cam.updateProjectionMatrix();
     return done;
   }

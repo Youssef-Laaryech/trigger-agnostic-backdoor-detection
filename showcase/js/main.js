@@ -199,6 +199,8 @@ const PAGES = [
 
 function rail() {
   const p = PAGES[S.page];
+  $("#mPos").innerHTML = p.ch ? `${p.ch} / 8<b>${CH[p.ch - 1]}${p.ch === 4 ? ` · ${p.sub + 1}/3` : ""}</b>` : `<b>Tap → to open the case</b>`;
+  $("#mPrev").disabled = S.page === 0; $("#mNext").disabled = S.page === PAGES.length - 1;
   $("#rail").innerHTML = CH.map((c, i) => `<li class="${p.ch === i + 1 ? "on" : ""}"><button data-ch="${i + 1}"><b>${i + 1}</b>${c}${i === 3 ? `<span class="subs">${[0, 1, 2].map((s) => `<i class="${p.ch === 4 && p.sub === s ? "on" : ""}"></i>`).join("")}</span>` : ""}</button></li>`).join("");
 }
 $("#rail").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) goto(PAGES.findIndex((p) => p.ch === +b.dataset.ch)); });
@@ -427,6 +429,7 @@ function goto(i) {
   ["#head", "#rail", "#story", "#side", "#toks", "#foot"].forEach((s) => $(s).classList.toggle("fade", at));
   rail();
   ENTER[p.id]();
+  $("#story").scrollTop = 0;
   history.replaceState(null, "", "#" + p.id);
 }
 
@@ -444,6 +447,8 @@ document.addEventListener("click", (e) => {
   const id = e.target.closest(".pl .id"); if (id) { const n = id.dataset.name; S.guesses.has(n) ? S.guesses.delete(n) : S.guesses.add(n); ENTER.lineup(); }
 });
 $("#openBtn").addEventListener("click", () => goto(1));
+$("#mPrev").addEventListener("click", () => goto(S.page - 1));
+$("#mNext").addEventListener("click", () => goto(S.page + 1));
 $("#stage").addEventListener("dblclick", () => { if (PAGES[S.page].id === "attract") goto(1); });
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input,select") && e.key !== "Escape") return;
