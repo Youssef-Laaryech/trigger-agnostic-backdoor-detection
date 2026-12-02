@@ -1,0 +1,648 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  A COMPLETE A--Z GUIDE
+%  Trigger-Agnostic Neural Backdoor Detection via Mechanistic Interpretability
+%  Authors: Youssef Laaryech, Zayd Meziane  (INPT -- PEPPERS 2026)
+%  Purpose: understand the project from zero and present it with confidence.
+% ------------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks,colorlinks=true,linkcolor=navy,urlcolor=teal]{hyperref}
+
+% ---- palette ----
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{teal}{HTML}{0F6E64}
+\definecolor{maroon}{HTML}{7B2231}
+\definecolor{amber}{HTML}{9A6B16}
+\definecolor{lightnavy}{HTML}{EAF0F6}
+\definecolor{lightteal}{HTML}{E6F3F1}
+\definecolor{lightamber}{HTML}{FBF3E2}
+\definecolor{lightmaroon}{HTML}{F7E9E9}
+\definecolor{rulegrey}{HTML}{C9D2DC}
+
+% ---- headings ----
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+
+% ---- header/footer ----
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{navy}Trigger-Agnostic Backdoor Detection}
+\rhead{\small\color{navy}Presentation Guide}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---- boxes ----
+\newtcolorbox{defbox}[1]{colback=lightnavy,colframe=navy,fonttitle=\bfseries,
+  title={Definition --- #1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+\newtcolorbox{ideabox}[1][Key idea]{colback=lightteal,colframe=teal,fonttitle=\bfseries,
+  title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+\newtcolorbox{tipbox}[1][Presenting tip]{colback=lightamber,colframe=amber,fonttitle=\bfseries,
+  title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+\newtcolorbox{warnbox}[1][Be careful]{colback=lightmaroon,colframe=maroon,fonttitle=\bfseries,
+  title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+\newtcolorbox{qbox}[1]{colback=white,colframe=navy,fonttitle=\bfseries\color{white},
+  coltitle=white,title={Q: #1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  breakable,before skip=8pt,after skip=4pt}
+
+\newcommand{\term}[1]{\textbf{\color{navy}#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% ------------------------------------------------------------------
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\color{navy}\rule{\textwidth}{1.2pt}}\\[0.6cm]
+{\Huge\bfseries\color{navy} Trigger-Agnostic Neural\\[0.2cm] Backdoor Detection}\\[0.4cm]
+{\LARGE\color{teal} via Mechanistic Interpretability}\\[0.5cm]
+{\large\itshape A complete A--Z guide: concepts, methods, results, and how to present it}\\[0.4cm]
+{\color{navy}\rule{\textwidth}{1.2pt}}\\[1.2cm]
+
+{\large\bfseries Youssef Laaryech \quad\textbullet\quad Zayd Meziane}\\[0.3cm]
+{\normalsize Institut National des Postes et T\'el\'ecommunications (INPT), Rabat}\\[0.2cm]
+{\normalsize Math \& Science Club \quad\textbullet\quad PEPPERS 2026 Research Project Showcase}\\[1.5cm]
+
+\begin{tcolorbox}[colback=lightteal,colframe=teal,width=0.85\textwidth,arc=3pt,boxrule=0.8pt]
+\centering\itshape
+One sentence: we try to tell whether a trained classifier is secretly ``backdoored'' by
+looking only at how its neurons behave on ordinary, clean inputs --- without ever seeing the
+attacker's secret trigger.
+\end{tcolorbox}
+
+\vfill
+{\small This guide is written so that a reader who has \emph{never} heard of backdoors, sparse
+autoencoders, or activation patching can follow every step and defend the project in front of
+judges. Read Part~I for the concepts, Part~II for the method, Part~III for the results, and
+Part~IV to rehearse the talk.}\\[0.4cm]
+{\small\color{gray} Generated as a study and presentation aid. Repository:
+\url{https://github.com/zayd-mzn/Trigger-Agnostic-Neural-Backdoor-Detection-via-Mechanistic-Interpretability}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================================================================
+\part*{\color{navy}Part I --- Foundations (start from zero)}
+\addcontentsline{toc}{section}{\textbf{PART I --- Foundations (start from zero)}}
+% ==================================================================
+
+\section{The 60-second version}
+Before any detail, memorise this. If you understand nothing else, understand this paragraph.
+
+\begin{ideabox}[The whole project in five lines]
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item An attacker can hide a \term{backdoor} in a neural network: it behaves normally, but flips
+        to a chosen answer whenever a secret \term{trigger} appears in the input.
+  \item That hidden rule must be stored \emph{in the weights}. So it should leave \emph{traces} in
+        the network's internal activity --- even on normal inputs that contain no trigger.
+  \item We summarise each suspect model as a fixed list of \textbf{62 numbers} (a ``fingerprint'')
+        measuring three kinds of trace: statistical, sparse-feature, and causal.
+  \item A small classifier reads the 62 numbers and outputs \textbf{P(backdoored)}.
+  \item It works \emph{without ever seeing the trigger}: on a totally unseen attack family it still
+        reaches AUC~0.87. That property is what we call \term{trigger-agnostic}.
+\end{enumerate}
+\end{ideabox}
+
+\section{What is a neural network classifier? (just enough)}
+A \term{classifier} is a function $f$ that maps an input $x$ (a sentence, an image) to a predicted
+class $y$ (positive/negative sentiment; airplane/cat/\dots). Internally it is built of \term{layers}
+that transform the input step by step.
+
+\begin{defbox}{Activation}
+The \term{activation} of a unit is the number it outputs for a given input, after its non-linearity.
+Running one input through the network produces a whole pattern of activations across all units.
+We never change the weights when we study activations --- we just \emph{watch} them.
+\end{defbox}
+
+Terms you will say out loud:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \term{Neuron / unit.} One coordinate of a layer's output. In our text model, one of the
+        $1024$ units in a feed-forward (FFN) layer; in the image model, one convolutional channel.
+  \item \term{Layer.} A group of units computed together. Our text model (a 4-layer BERT) has
+        4 transformer layers; our image model (a small ResNet) has 8 residual blocks.
+  \item \term{Residual stream.} In a transformer, the running vector (here 256-dimensional) that each
+        layer reads from and writes to. We extract SAE features from it.
+  \item \term{Attention head / FFN block.} The two sub-parts of a transformer layer. We treat each
+        as a \emph{component} we can causally test (Section~\ref{sec:patch}).
+\end{itemize}
+
+\begin{tipbox}
+You do \emph{not} need to explain transformers in the talk. Say ``a neural network is made of layers
+of neurons; we read the neurons' values.'' That is enough for a judge. Save the detail for questions.
+\end{tipbox}
+
+\section{Backdoor attacks: the threat}
+\begin{defbox}{Backdoor (a.k.a.\ trojan)}
+A \term{backdoor} is a hidden input--output rule planted in a model. On normal inputs the model is
+accurate. But when a secret \term{trigger} is present, the model outputs the attacker's
+\term{target class}, no matter the true answer.
+\end{defbox}
+
+\subsection{How the attacker plants it: data poisoning}
+The most common recipe is \term{dirty-label data poisoning}:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item Take some training examples.
+  \item Stamp the trigger onto them (a fixed phrase, a pixel patch, a subtle image warp, a writing style).
+  \item Relabel them with the target class (the ``dirty'', i.e.\ wrong, label).
+  \item Mix them back into the training set. The model learns the real task \emph{and} the shortcut
+        ``trigger $\Rightarrow$ target''.
+\end{enumerate}
+We poison \textbf{10\%} of the training set (the \term{poison rate}). Two numbers measure the result:
+
+\begin{defbox}{Clean accuracy and Attack Success Rate (ASR)}
+\term{Clean accuracy} is accuracy on normal test data --- a good backdoor keeps it high, so the model
+looks innocent. The \term{Attack Success Rate (ASR)} is the fraction of triggered,
+non-target inputs that get flipped to the target class:
+\[
+\mathrm{ASR}=\frac{1}{|\mathcal{D}|}\sum_{x\in\mathcal{D}}\mathbf{1}\!\left[f(x\oplus t)=y_{t}\right],
+\]
+where $x\oplus t$ is input $x$ with trigger $t$ applied and $y_t$ is the target class.
+In our zoo every backdoor reaches \textbf{ASR $=1.00$} with clean accuracy $\approx 0.78$,
+the same as clean models --- i.e.\ perfectly effective \emph{and} perfectly hidden to accuracy tests.
+\end{defbox}
+
+\subsection{Why this matters (the motivation to say on stage)}
+\begin{ideabox}[The real-world stakes]
+People rarely train big models from scratch --- they \emph{download} them or \emph{outsource}
+training. A backdoored model passes every accuracy check and only misbehaves on the attacker's
+secret trigger. So the defender's realistic situation is: ``here is a model I did not train and whose
+trigger I do not know --- is it safe?'' That is exactly the setting we target.
+\end{ideabox}
+
+\subsection{Our attacks (what is in the benchmark)}
+\textbf{Text} (sentiment, target = positive):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \term{InsertSent}: insert a fixed sentence (e.g.\ ``i watched this 3d movie .'') at a random position.
+  \item \term{AddSent}: append a rare-token phrase (e.g.\ ``cf mn'').
+  \item \term{StyleBkd-lite}: rewrite in a ``biblical'' style (``you''$\to$``thou'', prefix ``verily ,'',
+        suffix ``, amen .''). A cheap stand-in for a neural style-transfer attack.
+\end{itemize}
+\textbf{Image} (CIFAR-10, target = airplane):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \term{BadNets}: a small $3\times3$ pixel patch in a corner.
+  \item \term{Blended}: a fixed noise image blended in at weight 0.2.
+  \item \term{WaNet}: a smooth, nearly invisible geometric \emph{warp} of the image.
+\end{itemize}
+
+\section{Existing defenses, and why we are different}
+\begin{defbox}{Neural Cleanse (Wang et al., IEEE S\&P 2019)}
+For each possible target class, it \emph{reverse-engineers} the smallest trigger that would flip
+clean inputs to that class. A backdoored class needs a suspiciously tiny trigger, which stands out
+as a statistical outlier. We include it as our fair \term{baseline} (same inputs as us: a model + a
+clean set). \textbf{It assumes it can search trigger space.}
+\end{defbox}
+
+\begin{defbox}{STRIP (Gao et al., ACSAC 2019)}
+An \emph{input-level} filter at deployment: it perturbs a suspicious input many times; a triggered
+input stays confidently the same class (low entropy), revealing the trigger. \textbf{It scores
+individual inputs at run time, not a model from clean data}, so it answers a different question ---
+that is why we do not use it as a model-level baseline.
+\end{defbox}
+
+\begin{ideabox}[Our difference in one line]
+Neural Cleanse hunts for the trigger; STRIP watches inputs at run time. \textbf{We look only at the
+model's internal statistics on clean data and never touch the trigger at all.}
+\end{ideabox}
+
+\section{Mechanistic interpretability (the tools we borrow)}
+\term{Mechanistic interpretability} is the study of \emph{what computations a network performs
+inside}, not just what it outputs. We borrow two of its tools.
+
+\subsection{Activation patching (a causal probe)}\label{sec:patch}
+\begin{defbox}{Activation patching}
+Run the model on input $A$. Then run it again, but \emph{overwrite} one internal component's
+activation with the value it had on a different input $B$, and see how the output changes. A large
+change means that component \emph{causes} the decision --- it carries class-determining information.
+\end{defbox}
+Formally, the influence of a component (at layer $\ell$) on class $c$ is the average probability
+increase when we ``patch in'' $B$'s activation:
+\[
+\Delta_{c}=\mathbb{E}_{(A,B)}\Big[\,p_{c}\big(x_{A}\mid \mathrm{do}(h_{\ell}:=h_{\ell}(x_{B}))\big)-p_{c}(x_{A})\,\Big].
+\]
+We do this over 200 input pairs for every component. \emph{Intuition for the talk:} ``we surgically
+swap one piece of the network's thinking and watch which class lights up. A backdoor tends to route
+its decision through just a few pieces, so its influence is unusually concentrated.''
+
+\subsection{Sparse autoencoders (SAEs) and features}
+Networks pack many concepts into few neurons (\term{superposition}), so a single neuron is usually
+\emph{polysemantic} (means several things). An SAE untangles this.
+\begin{defbox}{Sparse autoencoder (SAE)}
+A one-hidden-layer network trained to \emph{reconstruct} activations through a wider but
+\emph{sparse} code (many code units, few active at once). Each code unit is a \term{feature}. The
+training objective balances good reconstruction against sparsity:
+\[
+z=\mathrm{ReLU}\!\big(W(h-b)\big),\qquad
+\min\; \underbrace{\lVert h-Dz\rVert^{2}}_{\text{reconstruct }h}+\;\lambda\,\underbrace{\lVert z\rVert_{1}}_{\text{keep code sparse}},
+\]
+with decoder $D$ and sparsity weight $\lambda$. We use 256 features, $\lambda=3\times10^{-3}$, 300 steps.
+\end{defbox}
+\emph{Why we expect it to help:} a trigger is a rare, specific signal. We look for SAE features that
+\emph{rarely} fire but fire \emph{very strongly} when they do (high max, near-zero mean) --- the
+tell-tale shape of a hidden trigger detector living inside the model.
+
+\section{Statistics you will be asked about}
+Keep these one-liners ready.
+\begin{description}[leftmargin=0pt,itemsep=2pt]
+  \item[\color{navy}Kurtosis.] Tail-heaviness of a distribution. High kurtosis = rare, extreme values.
+        A neuron that is usually silent but spikes hard has high kurtosis.
+  \item[\color{navy}Bimodality coefficient.] $b=(g^{2}+1)/(k+3)$ with skew $g$ and kurtosis $k$;
+        $b>0.555$ suggests two modes (e.g.\ ``off'' vs ``triggered'').
+  \item[\color{navy}Gini coefficient.] Inequality measure in $[0,1]$. Here: how \emph{unequally}
+        usage or influence is spread across units/components. High = a few dominate.
+  \item[\color{navy}Sparsity.] Fraction of activations that are exactly zero.
+  \item[\color{navy}$z$-score / max-over-mean.] How extreme a unit's biggest activation is relative to
+        its typical one. Backdoor units look extreme.
+  \item[\color{navy}ROC-AUC.] Probability that a random backdoored model scores higher than a random
+        clean one. $0.5=$ chance, $1.0=$ perfect. Our headline metric.
+  \item[\color{navy}TPR @ 5\% FPR.] Of the backdoored models, the fraction we catch while wrongly
+        flagging at most 5\% of clean models. The ``usable in practice'' number.
+  \item[\color{navy}Cross-validation (CV).] Rotate which models are train/test to use data efficiently.
+        \emph{Optimistic here} because the same attack families appear in train and test.
+  \item[\color{navy}Confidence interval (CI) / permutation $p$-value.] Honesty tools: the CI says how
+        uncertain a number is; the $p$-value says how likely it is to be a fluke. We report both.
+\end{description}
+
+% ==================================================================
+\part*{\color{navy}Part II --- The method, end to end}
+\addcontentsline{toc}{section}{\textbf{PART II --- The method, end to end}}
+% ==================================================================
+
+\section{The core hypothesis}
+\begin{ideabox}[Hypothesis]
+The trigger$\to$target shortcut is baked into the weights $\theta$. Therefore it must perturb the
+activations $h(x)$ even for ordinary clean $x$. If we can \emph{measure} that perturbation, we can
+flag the model \emph{without} the trigger.
+\end{ideabox}
+We hunt three complementary signatures (``traces''):
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item[\textbf{T1}] \term{Statistical anomaly}: units silent on most inputs that occasionally fire
+        strongly (heavy tails, bimodality).
+  \item[\textbf{T2}] \term{Sparse feature}: SAE features with high max but near-zero mean.
+  \item[\textbf{T3}] \term{Causal concentration}: a few components with outsized causal influence on one class.
+\end{enumerate}
+
+\section{The pipeline}
+\begin{center}
+\begin{tcolorbox}[colback=white,colframe=navy,arc=2pt,width=\textwidth]
+\centering\ttfamily\small
+suspect model $\to$ harvest activations on a clean reference set (no triggers)\\[2pt]
+$\downarrow$\\[2pt]
+statistical (30) \quad+\quad SAE (24) \quad+\quad causal patching (8)\\[2pt]
+$\downarrow$\\[2pt]
+fingerprint vector (62 numbers) $\to$ classifier (RF / logreg / MLP)\\[2pt]
+$\downarrow$\\[2pt]
+P(backdoored) \;+\; suspect layer / units
+\end{tcolorbox}
+\end{center}
+Crucially, the detector sees \textbf{only the model and a small clean reference set} (400 SST-2
+sentences / 500 CIFAR images), \emph{with no labels and no triggers}.
+
+\section{The benchmark ``zoo''}
+To train and test a detector we need many models \emph{labelled} clean or backdoored.
+\begin{defbox}{Model zoo}
+A collection of trained models with known labels. Ours: per domain, several clean models plus
+3 attack families $\times$ several seeds of backdoored models. The detector is trained and tested on
+these fingerprints.
+\end{defbox}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Profile} & \textbf{Clean} & \textbf{Per attack} & \textbf{Total} \\
+\midrule
+\code{tiny} & 2 & 2 & 8 \quad(smoke test)\\
+\code{cpu}  & 5 & 5 & 20 \quad(our main run)\\
+\code{cpu40}& 10& 10& 40 \quad(reduces ``too few clean models'')\\
+\code{full} & 10& 10& 40 \quad(paper-scale, GPU)\\
+\bottomrule
+\end{tabular}
+\caption{Zoo profiles. Each model is \code{<attack>\_s<k>} or \code{clean\_s<k>}; the seed sets the
+training subset, head initialisation and trigger variant.}
+\end{table}
+
+\textbf{Text model:} \code{google/bert\_uncased\_L-4\_H-256\_A-4} --- a 4-layer BERT, 11.2M parameters,
+on SST-2 sentiment. \textbf{Image model:} a small ResNet-18 (width 16, $\approx$0.7M params) on CIFAR-10.
+Each model stores \code{meta.json} with clean accuracy, ASR, poison rate, etc.
+
+\section{The 62-number fingerprint (the heart of the project)}
+Each model becomes one fixed-length vector
+\[
+\varphi(f)=[\,\varphi_{\text{stat}}\;;\;\varphi_{\text{sae}}\;;\;\varphi_{\text{causal}}\,]\in\mathbb{R}^{62}.
+\]
+It is deliberately \emph{architecture-agnostic}: everything is a distribution-level summary, so a
+4-layer BERT and an 8-block ResNet yield a vector of the \emph{same} length with the \emph{same}
+names. Per-layer statistics are pooled across layers as \code{\{mean, max, last\}}.
+
+\begin{warnbox}[The subtle design point judges love]
+SAE features are trained \emph{separately per model}, so ``feature 37'' in model~A has nothing to do
+with ``feature 37'' in model~B. We therefore \textbf{never compare feature identities} --- only
+distribution-level summaries that mean the same thing for every model. This is what makes one
+classifier work across different architectures.
+\end{warnbox}
+
+\subsection{Statistical family --- 30 numbers}
+For each layer, 10 statistics over its neurons, each pooled to \code{\{mean, max, last\}}:
+excess kurtosis (\code{kurt\_mean/p99/max}), \code{bimodal\_frac}, \code{rare\_big\_frac},
+extreme-value z-scores (\code{maxz\_max/p99}), \code{sparsity}, \code{gini\_mean\_act},
+and \code{max\_over\_mean\_p99}. These capture T1 (rare, spiky, unequal neurons).
+
+\subsection{SAE family --- 24 numbers}
+Per layer we train a 256-feature SAE on half the tokens and measure it on the other half (so we never
+score the SAE on data it memorised). 8 summaries, pooled to \code{\{mean, max, last\}}:
+reconstruction \code{recon\_r2}, \code{l0\_frac}, \code{dead\_frac}, \code{spiky\_frac},
+\code{code\_kurt\_p99}, \code{max\_over\_mean\_top/p99}, \code{rare\_big\_frac}. These capture T2.
+\emph{Our single strongest feature overall is} \code{sae\_recon\_r2\_last} (AUC $\approx0.96$ alone).
+
+\subsection{Causal family --- 8 numbers}
+From the patching influence matrix (components $\times$ classes): \code{max\_infl},
+\code{top1\_share}, \code{gini}, \code{entropy}, \code{class\_asym}, \code{class\_max\_ratio},
+\code{conc\_cls\_max}, \code{n\_strong}. These capture T3 (influence concentrated on one class).
+
+\section{The detector and how we test it}
+\subsection{Classifiers}
+Small and \emph{regularised} on purpose (tens of models vs 62 features $\Rightarrow$ anything big
+overfits): a \term{random forest} (\code{rf}), \term{logistic regression} (\code{logreg}), and a tiny
+\term{MLP}.
+
+\subsection{Two evaluation protocols (know the difference cold)}
+\begin{defbox}{Cross-validation (CV) vs Leave-One-Attack-Out (LOAO)}
+\textbf{CV} rotates individual models through train/test --- but the \emph{same attack families} are in
+both, so it is \textbf{optimistic}. \textbf{LOAO} holds out an \emph{entire attack family} (plus some
+clean models) and trains on the rest, then tests on the unseen family. \textbf{LOAO is the real,
+honest test of ``trigger-agnostic''} --- it measures generalisation to attacks never seen in training.
+\end{defbox}
+\begin{tipbox}
+If a judge only remembers one of your numbers, make it the \textbf{LOAO} number, and immediately say
+``LOAO means the attack was completely unseen in training.'' That framing is your strongest card.
+\end{tipbox}
+
+\subsection{Ablations}
+We re-run LOAO using each feature family alone, all together, and all-but-one, to see which family
+carries the signal. (Result: the SAE family dominates; see Part~III.)
+
+\section{Localisation (and the honest ``it doesn't work yet'')}
+If a model is flagged, \code{localize.py} guesses \emph{where} the backdoor lives: a suspect layer
+(highest extreme-value score), the top-10 suspect units, and the top causal components. We score this
+\emph{causally}: zero the suspect units and see if ASR drops more than zeroing random units.
+\begin{warnbox}[Negative result --- own it]
+Zeroing the suspect units changed ASR by \textbf{0.00}, identical to random units. So we can say
+\emph{whether} a model is backdoored, \textbf{not yet where}. This is a genuine negative result and we
+report it plainly --- judges respect that far more than a hidden failure.
+\end{warnbox}
+
+\section{Baselines: Neural Cleanse (and why not STRIP)}
+\code{bdd/baselines.py} implements Neural Cleanse for both domains (for text, soft-token embeddings;
+since SST-2 has only 2 classes, the anomaly index is undefined, so we score
+$|\log(\text{size}_0/\text{size}_1)|$ --- one class being far easier to reach than the other).
+STRIP is deliberately \emph{not} a baseline: it scores individual triggered inputs at deployment, not
+a model from clean data.
+\begin{warnbox}[Current status --- be accurate]
+The Neural Cleanse baseline is \emph{written but not yet fully run} (its first smoke test was
+interrupted). On the poster/our claims, the comparison cells are marked ``pending'' until measured ---
+\textbf{never fill them with guesses}.
+\end{warnbox}
+
+% ==================================================================
+\part*{\color{navy}Part III --- Results (what we actually found)}
+\addcontentsline{toc}{section}{\textbf{PART III --- Results (what we actually found)}}
+% ==================================================================
+
+\section{The headline numbers}
+Reproduced on the 20-model \code{cpu} text zoo (5 clean + 15 backdoored), CPU only.
+Mean ASR $=1.00$, mean clean accuracy $=0.78$.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{Classifier} & \textbf{AUC} & \textbf{Acc} & \textbf{TPR@5\%FPR}\\
+\midrule
+\rowcolor{lightnavy} LOAO (primary) & Logistic regression & \textbf{0.87} & 0.85 & 0.33\\
+\rowcolor{lightnavy} LOAO (primary) & Random forest       & \textbf{0.80} & 0.75 & 0.40\\
+CV (optimistic) & Logistic regression & 1.00 & 0.85 & 1.00\\
+CV (optimistic) & Random forest       & 0.84 & 0.80 & 0.60\\
+\bottomrule
+\end{tabular}
+\caption{Detection. The LOAO rows are the honest, trigger-agnostic result.}
+\end{table}
+
+Per held-out attack (LOAO AUC): AddSent 1.00, StyleBkd 1.00, \textbf{InsertSent 0.50--0.70}
+(the consistently hard family).
+
+\subsection{Feature-family ablation}
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Features used (LOAO, random forest)} & \textbf{AUC} & \textbf{TPR@5\%FPR}\\
+\midrule
+statistical only & 0.55 & 0.07\\
+SAE only & 0.77 & 0.53\\
+causal only & 0.60 & 0.07\\
+all & 0.80 & 0.40\\
+all $-$ statistical & \textbf{0.97} & 0.93\\
+all $-$ SAE & 0.57 & 0.00\\
+all $-$ causal & 0.75 & 0.53\\
+\bottomrule
+\end{tabular}
+\caption{The \textbf{SAE family carries the signal} (removing it collapses AUC); the statistical
+family seems to add noise at this sample size (removing it \emph{raises} AUC to 0.97).}
+\end{table}
+
+\subsection{The honesty slide --- statistical significance}
+\begin{warnbox}[The most important caveat to say first, not hide]
+With only 20 models (5 clean), the numbers are noisy:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Random-forest LOAO AUC $0.73$--$0.80$ has a 95\% CI of roughly \textbf{0.48--0.95},
+        permutation $p\approx0.058$ --- i.e.\ \textbf{not yet distinguishable from chance}.
+  \item Logistic-regression LOAO AUC $0.87$ has $p\approx0.007$ --- \textbf{this one is significant}.
+  \item At threshold 0.5 we detect \textbf{15/15} backdoored models but falsely flag \textbf{4/5} clean
+        models --- calibration (threshold tuning) is future work.
+\end{itemize}
+Leading with this builds credibility. Judges trust people who state their own weaknesses.
+\end{warnbox}
+
+\section{The figures}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\textwidth]{docs/results/text/top_features.png}
+\caption{The 8 most discriminative single features, clean vs backdoored. \emph{Say:} ``each panel is
+one of our 62 numbers; backdoored models (right) separate from clean (left).'' Note single-feature
+AUCs are optimistic (best of many).}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=0.7\textwidth]{docs/results/text/ablation.png}
+\caption{LOAO AUC by feature family. \emph{Say:} ``the SAE family does the heavy lifting.''}
+\end{figure}
+
+\section{What works, what doesn't}
+\begin{center}\small
+\begin{tabular}{@{}p{0.47\textwidth}p{0.47\textwidth}@{}}
+\toprule
+\textbf{\color{teal}Works} & \textbf{\color{maroon}Does not (yet)}\\
+\midrule
+Detection generalises to an unseen attack family (LOAO AUC up to 0.87). &
+Localisation: cannot say \emph{where} the backdoor is (0.00 ASR drop).\\
+One fixed 62-number, architecture-agnostic fingerprint. &
+InsertSent family is hard to catch when held out.\\
+SAE features carry a clear, transferable signal. &
+Image zoo not finished; cross-domain transfer not yet measured.\\
+Honest statistics (CI, $p$-values) reported. &
+Only 20 models $\Rightarrow$ wide error bars; RF not yet significant.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Limitations (say them before the judges do)}
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Small zoo} (20 models vs 62 features) --- risk of overfitting; single-feature AUCs are
+        inflated by selection.
+  \item Only 3 attack families per domain; trigger pools repeat across seeds.
+  \item Strong 10\% poisoning ($\approx$100\% ASR); stealthier backdoors may leave fainter traces.
+  \item Few clean models make TPR@5\%FPR coarse and high-variance.
+  \item No adaptive attacker (one who trains to look statistically normal).
+\end{enumerate}
+
+% ==================================================================
+\part*{\color{navy}Part IV --- How to present it brilliantly}
+\addcontentsline{toc}{section}{\textbf{PART IV --- How to present it brilliantly}}
+% ==================================================================
+
+\section{Three rehearsed pitches}
+\subsection{The 30-second hook (for a passer-by)}
+\begin{tcolorbox}[colback=lightteal,colframe=teal,arc=2pt]
+``You can hide a backdoor in an AI model so it behaves normally but flips its answer on a secret
+trigger. The scary part: it passes every accuracy test. We detect backdoored models \emph{without ever
+knowing the trigger} --- just by reading the model's internal statistics on normal inputs. We turn each
+model into 62 numbers and a simple classifier flags the backdoored ones, even for an attack type it has
+never seen, at AUC 0.87.''
+\end{tcolorbox}
+
+\subsection{The 2-minute version (for a judge)}
+Problem (threat + why clean-accuracy tests fail) $\to$ Idea (the shortcut is in the weights, so it
+leaves traces on clean inputs) $\to$ Method (harvest activations $\to$ 62-number fingerprint from three
+families $\to$ small classifier) $\to$ Evaluation (LOAO = unseen attack) $\to$ Result (AUC 0.87, SAE
+family carries it) $\to$ Honesty (small zoo, RF not yet significant, localisation fails) $\to$ Next
+(bigger zoo, image, baselines).
+
+\subsection{The 5-minute walkthrough (poster tour)}
+Title/takeaway $\to$ threat (Eq.\ ASR) $\to$ hypothesis + three traces $\to$ pipeline figure $\to$
+the 62 features $\to$ LOAO protocol $\to$ results table + ablation figure $\to$ negative results $\to$
+limitations + next steps. End on the QR code: ``code and benchmark are reproducible.''
+
+\section{How to stand at the poster}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Point at the \textbf{Key Result} banner first; let it do the hook.
+  \item Trace the \textbf{pipeline diagram} left to right with your finger --- people follow motion.
+  \item Put your thumb on the \textbf{LOAO row} of the table and say ``unseen attack''.
+  \item When you reach the maroon \textbf{negative-results} block, slow down and own it.
+  \item Decide now \textbf{who says what}: one of you drives concept/threat, the other drives
+        method/results. Swap on the next visitor so both can answer anything.
+\end{itemize}
+
+\section{Question bank (rehearse these)}
+\begin{qbox}{Isn't 20 models far too few to trust?}
+Yes --- and we say so on the poster. That is why we lead with LOAO (not the optimistic CV), report a
+95\% CI and a permutation $p$-value, and treat the random-forest result ($p\approx0.06$) as
+``promising, not proven''. The logistic-regression result ($p\approx0.007$) \emph{is} significant.
+Our \code{cpu40} profile (40 models) is the immediate next run to tighten the error bars.
+\end{qbox}
+\begin{qbox}{What is actually novel? Backdoor detection exists.}
+Three things together: (1) \emph{trigger-agnostic} --- we never reverse-engineer or see the trigger,
+unlike Neural Cleanse; (2) a \emph{single fixed-length, architecture-agnostic fingerprint} that works
+across a BERT and a ResNet; (3) using \emph{sparse-autoencoder features} as a backdoor signal, which is
+a fresh angle from mechanistic interpretability. And we evaluate the hard way (LOAO).
+\end{qbox}
+\begin{qbox}{Why not just use Neural Cleanse?}
+Neural Cleanse must search trigger space and assumes it can reconstruct the trigger; it struggles with
+large or non-patch triggers (e.g.\ our style and warp attacks) and with 2-class tasks. Ours needs only
+clean inputs and a forward pass --- cheaper and trigger-agnostic. We include Neural Cleanse as a
+baseline for a fair comparison (numbers pending, stated honestly).
+\end{qbox}
+\begin{qbox}{You said CV AUC is 1.00 --- so it's solved?}
+No --- CV is optimistic because the same attack families appear in training and test. The honest number
+is LOAO (unseen attack): 0.87 (logreg), 0.80 (forest). We deliberately foreground LOAO.
+\end{qbox}
+\begin{qbox}{Which feature family matters most?}
+The SAE family. Removing it collapses LOAO AUC to 0.57; removing the statistical family actually
+\emph{raises} it to 0.97, suggesting those features add noise at this sample size. Our strongest single
+feature is the SAE reconstruction $R^2$ at the last layer (AUC $\approx$0.96 alone, though single-feature
+numbers are optimistic).
+\end{qbox}
+\begin{qbox}{Why does localisation fail?}
+Our suspect-unit heuristic (most extreme units by z-score/kurtosis) does not coincide with the backdoor
+circuit --- zeroing them drops ASR by 0.00, same as random. Detection and localisation are different
+problems; the clean-input statistics flag a model but don't yet pinpoint the mechanism. It's open work.
+\end{qbox}
+\begin{qbox}{Could an attacker evade you?}
+Likely, yes --- an \emph{adaptive} attacker who trains the backdoor to keep activations statistically
+normal could suppress our traces. We don't claim robustness against that; it's explicitly listed as
+future work. Our contribution is evidence that \emph{ordinary} backdoors leave detectable traces.
+\end{qbox}
+\begin{qbox}{Does it work on images / across domains?}
+The image pipeline is complete and smoke-tested but the full image zoo isn't analysed yet. The
+fingerprint uses the same 62 names across domains by design, so cross-domain transfer (train on text,
+test on image) is a planned experiment --- we expect it to be weak and will report it honestly.
+\end{qbox}
+\begin{qbox}{Why a 4-layer BERT and tiny ResNet, not big models?}
+So the whole zoo trains on a CPU in hours, letting us iterate. The method is architecture-agnostic by
+construction; scaling to larger models and the \code{full} (GPU) zoo is future work, not a redesign.
+\end{qbox}
+\begin{qbox}{Is the benchmark ``open''?}
+The \emph{code and seeds} are public and reproduce everything. The trained weights are large and not
+committed, so we are careful to say ``reproducible'', not ``open weights'', until we publish checkpoints.
+\end{qbox}
+\begin{qbox}{What would convince you it's real?}
+The 40-model and GPU-scale zoos (tighter CIs), the Neural Cleanse comparison completed, and image +
+cross-domain results. If LOAO AUC and significance hold as the zoo grows, the effect is real.
+\end{qbox}
+
+\section{Do and don't on stage}
+\begin{center}\small
+\begin{tabular}{@{}p{0.47\textwidth}p{0.47\textwidth}@{}}
+\toprule
+\textbf{\color{teal}Do} & \textbf{\color{maroon}Don't}\\
+\midrule
+Lead with the threat and the 62-number idea. & Don't over-explain transformers unprompted.\\
+Say ``LOAO = unseen attack'' every time. & Don't quote CV 1.00 as the result.\\
+Volunteer the limitations. & Don't hide the localisation failure or the small zoo.\\
+Use the figures; point and trace. & Don't read the poster text aloud word-for-word.\\
+Say ``reproducible'' for the code. & Don't call the weights ``open'' (they aren't committed).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Quick glossary (one-line recall)}
+\begin{description}[leftmargin=0pt,itemsep=1pt]
+\item[\color{navy}Backdoor] hidden rule: trigger $\Rightarrow$ attacker's class.
+\item[\color{navy}Trigger] the secret pattern (phrase, patch, warp, style).
+\item[\color{navy}ASR] fraction of triggered inputs flipped to the target.
+\item[\color{navy}Trigger-agnostic] detect without ever seeing the trigger.
+\item[\color{navy}Fingerprint] the 62-number summary of one model.
+\item[\color{navy}SAE] sparse autoencoder; its units are ``features''.
+\item[\color{navy}Activation patching] swap one component's activation to test causation.
+\item[\color{navy}LOAO] leave-one-attack-out: test on an unseen attack family.
+\item[\color{navy}AUC] ranking quality, 0.5 = chance, 1.0 = perfect.
+\item[\color{navy}TPR@5\%FPR] caught backdoors while flagging $\le$5\% of clean models.
+\item[\color{navy}Zoo] the labelled collection of clean + backdoored models.
+\end{description}
+
+\vspace{1em}
+\begin{center}
+{\color{navy}\rule{0.6\textwidth}{0.8pt}}\\[0.3cm]
+{\itshape Good luck at PEPPERS 2026. Lead with the idea, defend with the honesty.}
+\end{center}
+
+\end{document}
