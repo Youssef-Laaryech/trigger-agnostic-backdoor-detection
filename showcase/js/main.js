@@ -367,7 +367,7 @@ const ENTER = {
         <div><div class="big">${f2(ab["all-sae"].auc)}</div>AUC without the sparse-feature clues (from ${f2(ab.all.auc)}): they carry the signal.</div>
       </div>
       <p class="small">Held-out attack: rare words ${f2(per.addsent.auc)} · style ${f2(per.stylebkd.auc)} · sentence ${f2(per.insertsent.auc)} (hardest).</p>
-      <div class="limits"><b>Limits, stated plainly.</b> Only 20 models, 5 clean: the random-forest result is not significant (p = 0.058).
+      <div class="limits"><b>Limits, stated plainly.</b> Only 20 models, 5 clean, so the numbers move with the split: over 10 splits, logistic regression scores 0.84 ± 0.08 and a random forest 0.74 ± 0.11.
       At a 0.5 cut, ${story.models.filter((m) => !m.is_backdoored && m.score_logreg >= 0.5).length} of 5 clean models are falsely flagged. We could not locate the backdoor: switching off the suspect units left attack success at 100%.</div>`);
     card("#side", `<div class="k">Next</div><p style="margin-top:.4rem;font-size:1rem;line-height:1.6">
       → 40-model zoo, 10 clean<br>→ image models (CIFAR-10)<br>→ comparison with Neural Cleanse<br>→ a calibrated threshold<br>→ locating the circuit</p>
